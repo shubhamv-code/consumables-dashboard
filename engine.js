@@ -42,7 +42,7 @@ async function analyze(files,mappings={},start='',end='',asof=''){
  const sources=[],warnings=[],date_audit=[];
  for(const [key,branch,dept] of slots){
  const file=files[key];if(!file)throw Error('Missing '+key);const upper=file.name.toUpperCase();if((upper.includes('GGN')||upper.includes('PPR'))&&!upper.includes(key.slice(0,3)))throw Error('Wrong branch selected: '+file.name);
- const data=await readXlsx(file),head=data.shift()?.values||[];const hd=head.map(clean);
+ const data=Array.isArray(file.rows)?file.rows.map((values,i)=>({row:i+1,values:[...values]})).filter(x=>x.values.some(v=>!blank(v))):await readXlsx(file),head=data.shift()?.values||[];const hd=head.map(clean);
  if(hd[0]!=='Timestamp'||hd[1]!=='Date')throw Error(file.name+': first two fields must be Timestamp and Date.');
  if(dept==='OT'&&!hd.some(h=>h&&h.toUpperCase().includes('SYRINGE'))||dept==='Therapist'&&!hd.some(h=>h&&h.toUpperCase().includes('THREAD')))throw Error('Wrong department file: '+file.name);
  const items=[],seen={},ignored=[];
