@@ -77,8 +77,8 @@ function applyMappings(r,mappings={}){
  }
  return r;
 }
-function productSummary(r,basis='latest',dept='All'){
- const groups=new Map(),active=r.sources.filter(s=>dept==='All'||s.dept===dept);
+function productSummary(r,basis='latest',dept='All',location='All'){
+ const groups=new Map(),active=r.sources.filter(s=>(dept==='All'||s.dept===dept)&&(location==='All'||s.key.startsWith(location+' ')));
  for(const s of active)for(const i of s.item_details){
   const key=clean(i.item).toUpperCase();if(!groups.has(key))groups.set(key,{name:clean(i.item),map:new Map(),duplicate:false});
   const g=groups.get(key);g.map.set(s.key,i);if((s.repeated_headers||[]).some(h=>clean(h).toUpperCase()===clean(i.original||i.item).toUpperCase()))g.duplicate=true;
@@ -95,7 +95,7 @@ function productSummary(r,basis='latest',dept='All'){
   let flags=[];if(duplicate)flags.push('Duplicate label: verify');if(mixed)flags.push('Stock / usage mixed');if(uncertain)flags.push('Unclassified measure');if(observed.length<eligible.length)flags.push('Partial records');if(basis!=='consumption'&&dates.size>1)flags.push('Different dates');if(basis!=='latest'&&cells.some(c=>c.listed&&!c.eligible))flags.push('Other or unknown measure excluded');
   return {amount:observed.length&&!mixed&&!duplicate?Math.round(observed.reduce((t,c)=>t+c.amount,0)*1e9)/1e9:null,observed:observed.length,eligible:eligible.length,listed:cells.filter(c=>c.listed).length,flags,status:flags.join('; ')||(!eligible.length?'Not applicable':!observed.length?'No record':'Reported'),mixed,duplicate};
  };
- return [...groups.values()].map(g=>{const cells=slots.map(([key,branch,dept])=>{const s=active.find(x=>x.key===key);return s?cell(g,s):{amount:null,status:'Not in department filter',listed:false,date:null}});return {name:g.name,cells,ggn:subtotal(cells.slice(0,2),g.duplicate),ppr:subtotal(cells.slice(2,4),g.duplicate),total:subtotal(cells,g.duplicate),ids:[...g.map.values()].map(i=>i.id)}}).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+ return [...groups.values()].map(g=>{const cells=slots.map(([key,branch,dept])=>{const s=active.find(x=>x.key===key);return s?cell(g,s):{amount:null,status:'Not in selected filter',listed:false,date:null}});return {name:g.name,cells,ggn:subtotal(cells.slice(0,2),g.duplicate),ppr:subtotal(cells.slice(2,4),g.duplicate),total:subtotal(cells,g.duplicate),ids:[...g.map.values()].map(i=>i.id)}}).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
 }
 
 const xml=s=>String(s??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
